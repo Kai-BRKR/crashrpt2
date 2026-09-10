@@ -113,9 +113,22 @@ LRESULT CResendDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lPar
     // Init list control
     m_listReportsSort.SubclassWindow(GetDlgItem(IDC_LIST));
     m_listReports.SubclassWindow(m_listReportsSort.m_hWnd);
-	m_listReports.InsertColumn(0, pSender->GetLangStr(_T("ResendDlg"), _T("ColumnCreationDate")), LVCFMT_LEFT, 170);
-	m_listReports.InsertColumn(1, pSender->GetLangStr(_T("ResendDlg"), _T("ColumnSize")), LVCFMT_RIGHT, 90);
-	m_listReports.InsertColumn(2, pSender->GetLangStr(_T("ResendDlg"), _T("ColumnStatus")), LVCFMT_LEFT, 170);
+    const int dpi = Utility::GetWindowDpi(m_hWnd);
+	m_listReports.InsertColumn(
+		0,
+		pSender->GetLangStr(_T("ResendDlg"), _T("ColumnCreationDate")),
+		LVCFMT_LEFT,
+		MulDiv(170, dpi, 96));
+	m_listReports.InsertColumn(
+		1,
+		pSender->GetLangStr(_T("ResendDlg"), _T("ColumnSize")),
+		LVCFMT_RIGHT,
+		MulDiv(90, dpi, 96));
+	m_listReports.InsertColumn(
+		2,
+		pSender->GetLangStr(_T("ResendDlg"), _T("ColumnStatus")),
+		LVCFMT_LEFT,
+		MulDiv(170, dpi, 96));
     m_listReports.ModifyStyleEx(0, LVS_EX_FULLROWSELECT);
     m_listReportsSort.SetSortColumn(0); // Sort by creation date
 

@@ -60,7 +60,10 @@ LRESULT CDetailDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /*lPar
 	m_list.InsertColumn(3, pSender->GetLangStr(_T("DetailDlg"), _T("FieldSize")), LVCFMT_RIGHT, 60);
 
 	// Init icons for the list
-    m_iconList.Create(16, 16, ILC_COLOR32|ILC_MASK, 3, 1);
+    const int dpi = Utility::GetWindowDpi(m_hWnd);
+    const int iconSize = MulDiv(16, dpi, 96);
+
+    m_iconList.Create(iconSize, iconSize, ILC_COLOR32 | ILC_MASK, 3, 1);
     m_list.SetImageList(m_iconList, LVSIL_SMALL);
 
 	FillFileItemList();

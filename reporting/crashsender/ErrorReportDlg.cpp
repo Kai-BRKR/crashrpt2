@@ -107,10 +107,15 @@ LRESULT CErrorReportDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /
 
     m_statConsent = GetDlgItem(IDC_CONSENT);
 
+    HDC hdc = ::GetDC(m_hWnd);
+    const int dpiY = ::GetDeviceCaps(hdc, LOGPIXELSY);
+    ::ReleaseDC(m_hWnd, hdc);
+
     // Init font for consent string.
     LOGFONT lf;
     memset(&lf, 0, sizeof(LOGFONT));
-    lf.lfHeight = 11;
+    // Consent string font size: 8 points. 1 point = 1/72 inch
+    lf.lfHeight = -MulDiv(8, dpiY, 72);
     lf.lfWeight = FW_NORMAL;
     lf.lfQuality = ANTIALIASED_QUALITY;
     _TCSCPY_S(lf.lfFaceName, 32, _T("Tahoma"));
@@ -158,7 +163,8 @@ LRESULT CErrorReportDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /
 
     // Init font for heading text
     memset(&lf, 0, sizeof(LOGFONT));
-    lf.lfHeight = 25;
+    // Heading font size: 18 points.
+    lf.lfHeight = -MulDiv(18, dpiY, 72);
     lf.lfWeight = FW_NORMAL;
     lf.lfQuality = ANTIALIASED_QUALITY;
     _TCSCPY_S(lf.lfFaceName, 32, _T("Tahoma"));

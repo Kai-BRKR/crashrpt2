@@ -651,3 +651,14 @@ BOOL Utility::IsFileSearchPattern(CString sFileName)
 	return bSearchPattern;
 }
 
+int Utility::GetWindowDpi(HWND hWnd)
+{
+    HDC hdc = ::GetDC(hWnd);
+    if (hdc == NULL)
+        return 96;
+
+    const int dpi = ::GetDeviceCaps(hdc, LOGPIXELSY);
+    ::ReleaseDC(hWnd, hdc);
+    return dpi;
+}
+
