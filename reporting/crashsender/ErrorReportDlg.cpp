@@ -18,6 +18,29 @@ be found in the Authors.txt file in the root of the source tree.
 #include "CrashInfoReader.h"
 #include "strconv.h"
 
+namespace
+{
+    UINT GetWindowDpi(HWND hWnd)
+    {
+        typedef UINT(WINAPI* GetDpiForWindowPtr)(HWND);
+
+        HMODULE hUser32 = ::GetModuleHandle(_T("user32.dll"));
+        GetDpiForWindowPtr pGetDpiForWindow =
+            reinterpret_cast<GetDpiForWindowPtr>(::GetProcAddress(hUser32, "GetDpiForWindow"));
+
+        if (pGetDpiForWindow)
+            return pGetDpiForWindow(hWnd);
+
+        HDC hdc = ::GetDC(hWnd);
+        UINT dpi = hdc ? static_cast<UINT>(::GetDeviceCaps(hdc, LOGPIXELSY)) : 96;
+
+        if (hdc)
+            ::ReleaseDC(hWnd, hdc);
+
+        return dpi;
+    }
+}
+
 BOOL CErrorReportDlg::PreTranslateMessage(MSG* pMsg)
 {
     return CWindow::IsDialogMessage(pMsg);
@@ -107,15 +130,13 @@ LRESULT CErrorReportDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /
 
     m_statConsent = GetDlgItem(IDC_CONSENT);
 
-    HDC hdc = ::GetDC(m_hWnd);
-    const int dpiY = ::GetDeviceCaps(hdc, LOGPIXELSY);
-    ::ReleaseDC(m_hWnd, hdc);
+    const UINT dpi = GetWindowDpi(m_hWnd);
 
     // Init font for consent string.
     LOGFONT lf;
     memset(&lf, 0, sizeof(LOGFONT));
     // Consent string font size: 8 points. 1 point = 1/72 inch
-    lf.lfHeight = -MulDiv(8, dpiY, 72);
+    lf.lfHeight = -MulDiv(8, dpi, 72);
     lf.lfWeight = FW_NORMAL;
     lf.lfQuality = ANTIALIASED_QUALITY;
     _TCSCPY_S(lf.lfFaceName, 32, _T("Tahoma"));
@@ -162,13 +183,7 @@ LRESULT CErrorReportDlg::OnInitDialog(UINT /*uMsg*/, WPARAM /*wParam*/, LPARAM /
 	}
 
     // Init font for heading text
-    memset(&lf, 0, sizeof(LOGFONT));
-    // Heading font size: 18 points.
-    lf.lfHeight = -MulDiv(18, dpiY, 72);
-    lf.lfWeight = FW_NORMAL;
-    lf.lfQuality = ANTIALIASED_QUALITY;
-    _TCSCPY_S(lf.lfFaceName, 32, _T("Tahoma"));
-    m_HeadingFont.CreateFontIndirect(&lf);
+    UpdateHeadingFont(dpi);
 
 	// Init control positions
     m_Layout.SetContainerWnd(m_hWnd);
@@ -233,11 +248,12 @@ void CErrorReportDlg::ShowMoreInfo(BOOL bShow)
 
 LRESULT CErrorReportDlg::OnEraseBkgnd(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lParam*/, BOOL& /*bHandled*/)
 {
-	// Here we want to draw a white header of the dialog
+    // Here we want to draw a white header of the dialog
 
-	CErrorReportSender* pSender = CErrorReportSender::GetInstance();
+    CErrorReportSender* pSender = CErrorReportSender::GetInstance();
 
     CDCHandle dc((HDC)wParam);
+    const UINT dpi = GetWindowDpi(m_hWnd);
 
     RECT rcClient;
     GetClientRect(&rcClient);
@@ -257,23 +273,27 @@ LRESULT CErrorReportDlg::OnEraseBkgnd(UINT /*uMsg*/, WPARAM wParam, LPARAM /*lPa
     RECT rcBody = {0, rc.bottom, rcClient.right, rcClient.bottom};
     dc.FillRect(&rcBody, brush);
 
-    rcHeading.left = 60;
-    rcHeading.right -= 10;
+    rcHeading.left = MulDiv(60, dpi, 96);
+    rcHeading.right -= MulDiv(10, dpi, 96);
 
-	// Draw header text over background
+    // Draw header text over background
     CString sHeading;
     sHeading.Format(pSender->GetLangStr(_T("MainDlg"), _T("HeaderText")), (LPCTSTR)pSender->GetCrashInfo()->m_sAppName);
-    dc.SelectFont(m_HeadingFont);
+
+    HFONT hOldFont = dc.SelectFont(m_HeadingFont);
     dc.DrawTextEx(sHeading.GetBuffer(0), sHeading.GetLength(), &rcHeading,
         DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+    dc.SelectFont(hOldFont);
 
-	// Check if we should draw the icon on the header area
+    // Check if we should draw the icon on the header area
     if(m_HeadingIcon)
     {
-		// Draw the icon left to the text
-        ICONINFO ii;
-        m_HeadingIcon.GetIconInfo(&ii);
-        dc.DrawIcon(16, rcHeading.bottom/2 - ii.yHotspot, m_HeadingIcon);
+        const int iconX = MulDiv(16, dpi, 96);
+        const int iconSize = MulDiv(32, dpi, 96);
+        const int iconY = (rcHeading.bottom - iconSize) / 2;
+
+        ::DrawIconEx(dc, iconX, iconY, m_HeadingIcon, iconSize, iconSize,
+            0, NULL, DI_NORMAL);
     }
 
     return TRUE;
@@ -613,5 +633,43 @@ LRESULT CErrorReportDlg::OnReportSizeChanged(UINT /*uMsg*/, WPARAM /*wParam*/, L
     m_statSubHeader.SetWindowText(sSubHeader);
 
 	return 0;
+}
+
+LRESULT CErrorReportDlg::OnDpiChanged(
+    UINT /*uMsg*/,
+    WPARAM wParam,
+    LPARAM /*lParam*/,
+    BOOL& /*bHandled*/)
+{
+    UpdateHeadingFont(HIWORD(wParam));
+
+    RedrawWindow(
+        NULL,
+        NULL,
+        RDW_INVALIDATE | RDW_ERASE | RDW_UPDATENOW);
+
+    return 0;
+}
+
+void CErrorReportDlg::UpdateHeadingFont(UINT dpiY)
+{
+    if((HFONT)m_HeadingFont != NULL)
+    {
+        BOOL bDeleted = m_HeadingFont.DeleteObject();
+        ATLASSERT(bDeleted);
+
+        if(!bDeleted)
+            return;
+    }
+
+    LOGFONT lf;
+    memset(&lf, 0, sizeof(LOGFONT));
+
+    lf.lfHeight = -MulDiv(18, dpiY, 72);
+    lf.lfWeight = FW_NORMAL;
+    lf.lfQuality = ANTIALIASED_QUALITY;
+    _TCSCPY_S(lf.lfFaceName, 32, _T("Tahoma"));
+
+    m_HeadingFont.CreateFontIndirect(&lf);
 }
 
