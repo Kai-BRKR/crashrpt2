@@ -107,6 +107,13 @@ namespace Utility
 
 	// Returns file size
 	long GetFileSize(const TCHAR *fileName);
+
+    // Makes the process Per-Monitor-V2 DPI aware, falling back gracefully on
+    // older Windows versions. Must be called before creating any window or DC.
+    void SetPerMonitorDpiAwareness();
+
+    // Returns the DPI of the monitor that contains the largest area of the window.
+    int GetWindowDpi(HWND hWnd);
 };
 
 #endif	// _UTILITY_H_

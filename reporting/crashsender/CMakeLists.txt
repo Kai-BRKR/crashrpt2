@@ -11,6 +11,7 @@ add_msvc_precompiled_header(stdafx.h ./stdafx.cpp srcs_using_precomp)
 
 list(APPEND source_files
   ./CrashSender.rc
+  ./CrashSender.manifest
   ${CMAKE_SOURCE_DIR}/reporting/CrashRpt/Utility.cpp
   ${CMAKE_SOURCE_DIR}/reporting/CrashRpt/SharedMem.cpp
 )

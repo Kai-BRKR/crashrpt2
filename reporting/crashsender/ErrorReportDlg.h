@@ -72,6 +72,7 @@ public:
         MESSAGE_HANDLER(WM_TRAYICON, OnTrayIcon)
 		MESSAGE_HANDLER(WM_REPORTSIZECHANGED, OnReportSizeChanged)
         MESSAGE_HANDLER(WM_CTLCOLORSTATIC, OnCtlColorStatic)
+        MESSAGE_HANDLER(WM_DPICHANGED, OnDpiChanged)
 
         COMMAND_ID_HANDLER(IDC_LINK, OnLinkClick)
         COMMAND_ID_HANDLER(IDC_MOREINFO, OnMoreInfoClick)
@@ -107,6 +108,7 @@ public:
     LRESULT OnCtlColorStatic(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam, BOOL& /*bHandled*/);
     LRESULT OnPopupSendReportLater(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
     LRESULT OnPopupCloseTheProgram(WORD /*wNotifyCode*/, WORD wID, HWND /*hWndCtl*/, BOOL& /*bHandled*/);
+    LRESULT OnDpiChanged(UINT /*uMsg*/, WPARAM wParam, LPARAM lParam, BOOL& /*bHandled*/);
 
 	// This method is used to close this dialog with some return code.
     void CloseDialog(int nVal);
@@ -126,4 +128,5 @@ public:
 		return pCI->GetReport(0);
 	}
 
+    void UpdateHeadingFont(UINT dpiY);
 };
